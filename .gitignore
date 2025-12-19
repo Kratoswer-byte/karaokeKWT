@@ -1,0 +1,56 @@
+# Karaoke Player - Git Ignore
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environment
+venv/
+env/
+ENV/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Karaoke Player specific
+library.json
+library_export.json
+*.ktw
+songs/
+temp_audio_*.mp3
+
+# Spleeter models
+pretrained_models/
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+temp/
