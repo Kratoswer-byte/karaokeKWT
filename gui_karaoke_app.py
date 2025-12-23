@@ -49,6 +49,7 @@ class KaraokeCreatorApp:
         self.current_step = 0
         self.total_steps = 6
         self.processing = False
+        self.history_file = "karaoke_history.json"
         
         # Build UI
         self.build_ui()
@@ -141,6 +142,11 @@ class KaraokeCreatorApp:
                     text="Riproduci",
                     icon=ft.Icons.PLAY_CIRCLE_OUTLINE,
                     content=self.build_play_tab()
+                ),
+                ft.Tab(
+                    text="Storico",
+                    icon=ft.Icons.HISTORY,
+                    content=self.build_history_tab()
                 ),
             ],
             expand=True,
@@ -391,6 +397,108 @@ class KaraokeCreatorApp:
             padding=20,
         )
     
+    def build_history_tab(self):
+        """Tab storico conversioni"""
+        self.history_list = ft.Column(
+            scroll=ft.ScrollMode.AUTO,
+            spacing=10,
+        )
+        
+        # Pulsante ricarica
+        reload_btn = ft.ElevatedButton(
+            "🔄 Ricarica Storico",
+            icon=ft.Icons.REFRESH,
+            on_click=lambda e: self.load_history(),
+            bgcolor=self.colors['primary'],
+            color="white",
+        )
+        
+        # Carica storico all'avvio
+        self.load_history()
+        
+        return ft.Container(
+            content=ft.Column([
+                ft.Text("📚 Storico Conversioni", size=20, weight=ft.FontWeight.BOLD),
+                reload_btn,
+                ft.Divider(),
+                self.history_list,
+            ]),
+            padding=20,
+        )
+    
+    def load_history(self):
+        """Carica e mostra lo storico"""
+        self.history_list.controls.clear()
+        
+        if not os.path.exists(self.history_file):
+            self.history_list.controls.append(
+                ft.Text("Nessuna conversione nello storico", color="grey")
+            )
+            if hasattr(self, 'page'):
+                self.page.update()
+            return
+        
+        try:
+            with open(self.history_file, 'r', encoding='utf-8') as f:
+                history = json.load(f)
+            
+            for entry in history:
+                card = ft.Card(
+                    content=ft.Container(
+                        content=ft.Column([
+                            ft.Row([
+                                ft.Icon(ft.Icons.MUSIC_NOTE, color=self.colors['primary']),
+                                ft.Column([
+                                    ft.Text(f"{entry.get('title', 'N/A')}", weight=ft.FontWeight.BOLD),
+                                    ft.Text(f"🎤 {entry.get('artist', 'N/A')}", size=12, color="grey"),
+                                ], spacing=2),
+                            ]),
+                            ft.Text(f"📅 {entry.get('timestamp', 'N/A')}", size=11, color="grey"),
+                            ft.Row([
+                                ft.ElevatedButton(
+                                    "▶️ Riproduci",
+                                    on_click=lambda e, path=entry.get('output_file'): self.play_from_history(path),
+                                    bgcolor=self.colors['primary'],
+                                    color="white",
+                                ),
+                                ft.TextButton(
+                                    "🔗 YouTube",
+                                    on_click=lambda e, url=entry.get('youtube_url'): self.open_youtube(url),
+                                    disabled=not entry.get('youtube_url'),
+                                ),
+                            ]),
+                        ], spacing=10),
+                        padding=15,
+                    )
+                )
+                self.history_list.controls.append(card)
+            
+            if hasattr(self, 'page'):
+                self.page.update()
+        except Exception as e:
+            self.history_list.controls.append(
+                ft.Text(f"Errore caricamento storico: {e}", color="red")
+            )
+            if hasattr(self, 'page'):
+                self.page.update()
+    
+    def play_from_history(self, ktw_path):
+        """Riproduci karaoke dallo storico"""
+        if ktw_path and os.path.exists(ktw_path):
+            self.ktw_file_path.value = ktw_path
+            self.page.update()
+            self.tabs.selected_index = 1  # Vai al tab Riproduci
+            self.page.update()
+            self.play_karaoke(None)
+        else:
+            self.show_error(f"File non trovato: {ktw_path}")
+    
+    def open_youtube(self, url):
+        """Apri link YouTube"""
+        if url:
+            import webbrowser
+            webbrowser.open(url)
+    
     def build_play_tab(self):
         """Tab riproduzione"""
         
@@ -474,15 +582,15 @@ class KaraokeCreatorApp:
         
         def extract_thread():
             try:
-                # Usa yt-dlp come modulo Python
+                # Usa yt-dlp come modulo Python - estrae artist e title dai metadati
                 self.log("Tentativo 1: py -m yt_dlp...")
                 
                 result = subprocess.run([
                     'py', '-m', 'yt_dlp',
                     '--no-warnings',
                     '--skip-download',
-                    '-O', '%(title)s',
-                    '-O', '%(uploader)s',
+                    '-O', '%(artist)s',
+                    '-O', '%(track)s',
                     url
                 ], capture_output=True, text=True, encoding='utf-8', timeout=30)
                 
@@ -492,14 +600,36 @@ class KaraokeCreatorApp:
                     lines = result.stdout.strip().split('\n')
                     self.log(f"Output righe: {len(lines)}")
                     
-                    if len(lines) >= 2:
-                        self.title_input.value = lines[0]
-                        self.artist_input.value = lines[1].split(' - ')[0] if ' - ' in lines[1] else lines[1]
+                    # Prova a usare artist/track dai metadati
+                    if len(lines) >= 2 and lines[0] != 'NA' and lines[1] != 'NA':
+                        self.artist_input.value = lines[0]
+                        self.title_input.value = lines[1]
                         self.page.update()
-                        self.log(f"✅ Titolo: {lines[0]}")
-                        self.log(f"✅ Artista: {self.artist_input.value}")
+                        self.log(f"✅ Artista: {lines[0]}")
+                        self.log(f"✅ Titolo: {lines[1]}")
                     else:
-                        self.log(f"⚠️ Output: {result.stdout}")
+                        # Fallback: prova a parsare il titolo del video
+                        self.log("⚠️ Metadati non disponibili, uso titolo video...")
+                        result2 = subprocess.run([
+                            'py', '-m', 'yt_dlp',
+                            '--no-warnings',
+                            '--skip-download',
+                            '-O', '%(title)s',
+                            url
+                        ], capture_output=True, text=True, encoding='utf-8', timeout=30)
+                        
+                        if result2.returncode == 0:
+                            video_title = result2.stdout.strip()
+                            # Cerca pattern "Artista - Titolo"
+                            if ' - ' in video_title:
+                                parts = video_title.split(' - ', 1)
+                                self.artist_input.value = parts[0].strip()
+                                self.title_input.value = parts[1].strip()
+                            else:
+                                self.title_input.value = video_title
+                            self.page.update()
+                            self.log(f"✅ Titolo: {self.title_input.value}")
+                            self.log(f"✅ Artista: {self.artist_input.value}")
                 else:
                     self.log(f"⚠️ Errore stderr: {result.stderr}")
                     # Prova comando diretto
@@ -865,6 +995,14 @@ class KaraokeCreatorApp:
             self.log("  4. Premi ▶️ Play")
             self.log("")
             
+            # Salva nello storico
+            self.save_to_history(
+                title=self.title_input.value,
+                artist=self.artist_input.value,
+                youtube_url=self.youtube_input.value,
+                lyrics=self.lyrics_input.value
+            )
+            
             self.show_success(f"Karaoke creato!\n\n{self.output_path}\n\n⏱️ Tempo: {total_duration/60:.1f} min")
             
         except Exception as ex:
@@ -955,6 +1093,7 @@ class KaraokeCreatorApp:
                 'quiet': True,
                 'no_warnings': True,
                 'progress_hooks': [progress_hook],
+                'ffmpeg_location': 'C:\\ffmpeg\\bin',
             }
             
             self.log("  🚀 Avvio download con yt-dlp...")
@@ -999,8 +1138,10 @@ class KaraokeCreatorApp:
             shutil.copy2(audio_path, "temp_youtube_audio.mp3")
         
         self.log("  🚀 Avvio Demucs htdemucs...")
-        self.log("  💿 Prima esecuzione? Scarica modello ~700MB")
-        self.log("  ⏳ Elaborazione in corso...")
+        self.log("  💿 Prima esecuzione? Scarica modello ~700MB (può richiedere 5-10 min)")
+        self.log("  📊 Il download NON mostra progressione, ma sta funzionando!")
+        self.log("  ⏳ Attendi pazientemente...")
+        self.log("")
         
         # Avvia processo con output in tempo reale
         process = subprocess.Popen(
@@ -1020,18 +1161,14 @@ class KaraokeCreatorApp:
             line = line.strip()
             if line:
                 output_lines.append(line)
-                # Mostra solo step importanti in tempo reale
-                if any(keyword in line for keyword in step_keywords):
-                    self.log(f"  {line}")
-                elif 'Sample rate:' in line or 'Durata:' in line:
-                    self.log(f"    • {line.strip()}")
-                elif 'Resampling' in line or 'Separazione completata' in line:
-                    self.log(f"    ⚙️ {line.strip()}")
-                elif '✓' in line:
-                    self.log(f"  {line}")
+                # Mostra TUTTI i log in tempo reale per debug
+                self.log(f"  [Demucs] {line}")
         
         # Attendi completamento
         stderr_output = process.stderr.read()
+        if stderr_output:
+            self.log(f"  ⚠️ Demucs stderr: {stderr_output[:500]}")
+        
         process.wait()
         
         demucs_duration = time.time() - demucs_start
@@ -1102,13 +1239,17 @@ print(f"✓ Segmenti: {len(result['segments'])}", flush=True)
         for line in process.stdout:
             line = line.strip()
             if line:
-                if line.startswith('▶️'):
-                    self.log(f"    {line}")
-                elif line.startswith('✓'):
-                    self.log(f"    {line}")
+                # Mostra TUTTI i log di Whisper
+                self.log(f"    [Whisper] {line}")
         
         # Attendi completamento
         stderr_output = process.stderr.read()
+        if stderr_output:
+            # Mostra anche stderr (può contenere progress bar)
+            for line in stderr_output.split('\n')[:10]:  # Prime 10 righe
+                if line.strip():
+                    self.log(f"    [Whisper stderr] {line.strip()}")
+        
         process.wait()
         
         whisper_duration = time.time() - whisper_start
@@ -1231,7 +1372,7 @@ print(f"✓ Segmenti: {len(result['segments'])}", flush=True)
         
         self.log(f"✅ {added_gaps} sezioni INSTRUMENTAL aggiunte")
         
-        # Prepara per player - FORMATO CORRETTO
+        # Prepara per player - FORMATO COMPLETO con timing word-by-word
         player_lyrics = []
         for lyric_line in enhanced_lyrics:
             # Estrai il tempo dal primo word
@@ -1247,10 +1388,17 @@ print(f"✓ Segmenti: {len(result['segments'])}", flush=True)
             if not text_val and lyric_line.get('words'):
                 text_val = ' '.join(w.get('word', '') for w in lyric_line['words'])
             
-            player_lyrics.append({
+            # IMPORTANTE: Include WORDS per sincronizzazione precisa!
+            player_lyric = {
                 'time': time_val,
                 'text': text_val
-            })
+            }
+            
+            # Aggiungi timing word-by-word se disponibili
+            if lyric_line.get('words'):
+                player_lyric['words'] = lyric_line['words']
+            
+            player_lyrics.append(player_lyric)
         
         self.log(f"  📝 {len(player_lyrics)} righe lyrics per player")
 
@@ -1320,9 +1468,43 @@ print(f"✓ Segmenti: {len(result['segments'])}", flush=True)
     
     def log(self, message):
         """Aggiunge messaggio al log"""
+        # Stampa anche nel terminale
+        print(message)
         current = self.log_area.value or ""
         self.log_area.value = current + message + "\n"
         self.page.update()
+    
+    def save_to_history(self, title, artist, youtube_url, lyrics):
+        """Salva la conversione nello storico"""
+        from datetime import datetime
+        
+        # Carica storico esistente
+        history = []
+        if os.path.exists(self.history_file):
+            try:
+                with open(self.history_file, 'r', encoding='utf-8') as f:
+                    history = json.load(f)
+            except:
+                history = []
+        
+        # Aggiungi nuova entry
+        entry = {
+            'timestamp': datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            'title': title,
+            'artist': artist,
+            'youtube_url': youtube_url if youtube_url else '',
+            'lyrics': lyrics,
+            'output_file': self.output_path
+        }
+        
+        history.insert(0, entry)  # Aggiungi all'inizio
+        
+        # Salva (max 50 entry)
+        history = history[:50]
+        with open(self.history_file, 'w', encoding='utf-8') as f:
+            json.dump(history, f, ensure_ascii=False, indent=2)
+        
+        self.log(f"💾 Salvato nello storico: {self.history_file}")
     
     def show_error(self, message):
         """Mostra errore"""

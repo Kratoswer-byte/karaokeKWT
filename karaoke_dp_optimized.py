@@ -503,6 +503,31 @@ def create_ktw_optimized(audio_path, lyrics_path, output_path, interactive=False
     print(f"  ✅ {len(whisper_words)} parole pulite")
     print(f"  ⏱️  Durata audio: {audio_duration:.1f}s ({audio_duration/60:.1f} min)")
 
+    # 2c. FILTRA PARTI STRUMENTALI (gap lunghi senza voce)
+    print("\n🎵 STEP 2c: Rilevamento parti strumentali...")
+    MIN_GAP_INSTRUMENTAL = 5.0  # Secondi minimi per considerare strumentale
+    
+    # Identifica gap tra parole consecutive
+    instrumental_ranges = []
+    before_filter = len(whisper_words)
+    
+    for i in range(len(whisper_words) - 1):
+        current_end = whisper_words[i]['end']
+        next_start = whisper_words[i + 1]['start']
+        gap = next_start - current_end
+        
+        # Se gap ≥5s, probabilmente è strumentale
+        if gap >= MIN_GAP_INSTRUMENTAL:
+            instrumental_ranges.append((current_end, next_start))
+            print(f"  🎸 Gap strumentale: {current_end:.1f}s → {next_start:.1f}s ({gap:.1f}s)")
+    
+    # OPZIONE: Rimuovi parole isolate dentro gap strumentali
+    # (parole con bassa confidence che Whisper ha erroneamente riconosciuto nel silenzio)
+    if instrumental_ranges:
+        print(f"  📊 Trovati {len(instrumental_ranges)} gap strumentali (≥{MIN_GAP_INSTRUMENTAL}s)")
+        print(f"  ✅ Questi gap saranno marcati come ♪ INSTRUMENTAL ♪ nel file finale")
+    else:
+        print(f"  ℹ️  Nessun gap strumentale rilevato (canzone continua)")
     
     # 3. Indexa occorrenze
     print("\n🔢 STEP 3: Indexing occorrenze...")

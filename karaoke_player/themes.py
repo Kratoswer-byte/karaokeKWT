@@ -7,32 +7,32 @@ from typing import Dict, Tuple
 # Definizione dei temi disponibili
 THEMES = {
     'default': {
-        'name': 'Classic',
-        'background': (20, 30, 60),  # Blu scuro
-        'text_color': (255, 255, 255),  # Bianco
-        'highlight_color': (255, 255, 0),  # Giallo
-        'shadow_color': (0, 0, 0),  # Nero
-        'progress_bar_bg': (60, 60, 80),
-        'progress_bar_fg': (100, 150, 255),
-        'font_size': 48,
-        'title_font_size': 32,
-        'shadow_offset': 3,
-        'highlight_grow': 1.2,
+        'name': 'Material Design',
+        'background': (54, 57, 63),  # #36393F - stesso bg di Flet
+        'text_color': (220, 221, 222),  # #DCDDDE - testo Flet
+        'highlight_color': (88, 101, 242),  # #5865F2 - primary Flet
+        'shadow_color': (32, 34, 37),  # Scuro discreto
+        'progress_bar_bg': (64, 68, 75),  # #40444B
+        'progress_bar_fg': (88, 101, 242),  # #5865F2 - primary
+        'font_size': 48,  # Leggibile e pulito
+        'title_font_size': 36,  # Proporzionato
+        'shadow_offset': 2,  # Ombra delicata
+        'highlight_grow': 1.2,  # Crescita moderata
         'animation': 'fade'
     },
     
     'neon': {
-        'name': 'Neon Nights',
-        'background': (10, 0, 30),  # Viola molto scuro
-        'text_color': (0, 255, 255),  # Ciano
-        'highlight_color': (255, 0, 255),  # Magenta
+        'name': 'Neon Nights ULTRA',
+        'background': (5, 0, 15),  # Nero quasi totale
+        'text_color': (0, 255, 255),  # Ciano brillante
+        'highlight_color': (255, 0, 255),  # Magenta elettrico
         'shadow_color': (255, 0, 255, 100),  # Magenta trasparente
         'progress_bar_bg': (50, 0, 100),
         'progress_bar_fg': (255, 0, 255),
-        'font_size': 52,
-        'title_font_size': 36,
-        'shadow_offset': 5,
-        'highlight_grow': 1.3,
+        'font_size': 100,  # GIGANTE
+        'title_font_size': 150,  # ENORME
+        'shadow_offset': 10,  # Ombra molto marcata
+        'highlight_grow': 1.6,  # Crescita drammatica
         'animation': 'glow'
     },
     

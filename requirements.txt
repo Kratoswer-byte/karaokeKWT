@@ -2,7 +2,7 @@
 pygame>=2.5.0
 mido>=1.3.0
 pydub>=0.25.1
-audioop-lts>=0.2.1  # Fix per Python 3.13+ (pydub richiede audioop)
+# audioop-lts>=0.2.1  # Fix per Python 3.13+ (pydub richiede audioop) - Non compatibile con Python 3.10
 requests>=2.31.0
 yt-dlp>=2023.0.0
 
@@ -24,5 +24,5 @@ numpy>=1.24.0  # Calcoli matriciali
 
 # GUI con Material Design (moderno e multi-piattaforma)
 kivy>=2.3.0
-kivymd>=2.0.0  # Material Design per Kivy
+kivymd>=1.2.0  # Material Design per Kivy - versione compatibile con Python 3.10
 flet>=0.21.0  # GUI moderna Flutter-based (alternativa migliore)

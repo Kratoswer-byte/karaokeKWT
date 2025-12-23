@@ -98,7 +98,7 @@ try:
     sf.write(temp_vocals, vocals.T.cpu().numpy(), sr)
     
     cmd_vocals = [
-        'ffmpeg',
+        r'C:\ffmpeg\bin\ffmpeg.exe',
         '-i', temp_vocals,
         '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11',
         '-ar', '16000',
@@ -125,7 +125,7 @@ try:
     sf.write(temp_instrumental, instrumental.T.cpu().numpy(), sr)
     
     cmd_instrumental = [
-        'ffmpeg',
+        r'C:\ffmpeg\bin\ffmpeg.exe',
         '-i', temp_instrumental,
         '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11',
         '-ar', '44100',  # Mantieni qualità alta per playback
